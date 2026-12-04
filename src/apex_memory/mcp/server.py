@@ -22,9 +22,9 @@ class MemoryMCPServer:
         )
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.store = VectorStore(db_path=path)
-        self.hebbian = HebbianNetwork()
+        self.hebbian = HebbianNetwork(db_path=path)
         self.engine = AssociativeRecallEngine(self.store, self.hebbian)
-        self.graph = KnowledgeGraph()
+        self.graph = KnowledgeGraph(db_path=path)
         self.consolidator = MemoryConsolidator(self.store, self.hebbian, self.graph)
 
     def get_tools(self) -> list[dict[str, Any]]:

@@ -122,6 +122,71 @@ def test_nonfinite_inputs_and_duplicate_mmr_candidates_handled() -> None:
     assert [doc_id for doc_id, _ in mmr] == ["d1", "d2"]
 
 
+def test_graph_synapse_and_mcp_persist_across_sqlite_restart(tmp_path: Path) -> None:
+    db_file = tmp_path / "unified.sqlite3"
+    srv1 = MemoryMCPServer(db_path=str(db_file))
+    srv1.dispatch_tool(
+        "memory_remember",
+        {"item_id": "m1", "content": "persistent graph memory", "related_ids": ["m2"]},
+    )
+    srv1.dispatch_tool(
+        "memory_graph_add",
+        {"source": "BM25", "relation": "FUSES_WITH", "target": "PageRank"},
+    )
+
+    srv2 = MemoryMCPServer(db_path=str(db_file))
+    health = srv2.dispatch_tool("memory_health", {})
+    assert health["memory_count"] == 1
+    assert health["synapse_count"] == 1
+    assert health["graph_entity_count"] == 2
+    rels = srv2.dispatch_tool("memory_graph_query", {"subject": "BM25"})
+    assert rels["count"] == 1
+    assert rels["relations"][0]["target_id"] == "PageRank"
+
+
+def test_mcp_stdio_jsonrpc_subprocess_roundtrip(tmp_path: Path) -> None:
+    import json
+    import os
+    import subprocess
+    import sys
+
+    db_file = tmp_path / "stdio.sqlite3"
+    reqs = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "memory_remember",
+                "arguments": {"item_id": "s1", "content": "piped stdio test"},
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {"name": "memory_health", "arguments": {}},
+        },
+    ]
+    env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"))
+    proc = subprocess.run(
+        [sys.executable, "-m", "apex_memory.mcp.server", "--db-path", str(db_file)],
+        input="\n".join(json.dumps(r) for r in reqs) + "\n",
+        text=True,
+        capture_output=True,
+        env=env,
+        timeout=10,
+        check=True,
+    )
+    lines = [json.loads(line) for line in proc.stdout.strip().splitlines() if line.strip()]
+    assert len(lines) == 4
+    assert lines[0]["result"]["serverInfo"]["version"] == "1.1.0"
+    health_payload = json.loads(lines[3]["result"]["content"][0]["text"])
+    assert health_payload["memory_count"] == 1
+
+
 def test_mcp_health_reports_live_counts_and_graph_entities(tmp_path: Path) -> None:
     db_file = tmp_path / "mcp.sqlite3"
     srv = MemoryMCPServer(db_path=str(db_file))
