@@ -9,8 +9,8 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.request
 import urllib.error
+import urllib.request
 from pathlib import Path
 
 from apex_memory.federation.consolidator import MemoryConsolidator
@@ -334,16 +334,14 @@ def cmd_seed(args: argparse.Namespace) -> None:
     db_path = os.environ.get("APEX_MEMORY_DB", str(Path.home() / ".apex" / "memory.sqlite3"))
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     store = VectorStore(db_path=db_path)
-    hebbian = HebbianNetwork()
-    engine = AssociativeRecallEngine(store, hebbian)
 
     total = 0
     for i, chunk in enumerate(all_chunks, 1):
         print(f"  Seeding {i}/{len(all_chunks)}...", end=" ", flush=True)
         try:
-            item = store.put(f"seed-{i}", chunk.strip())
+            store.put(f"seed-{i}", chunk.strip())
             total += 1
-            print(f"(stored)")
+            print("(stored)")
         except Exception as e:
             print(f"(error: {e})")
 

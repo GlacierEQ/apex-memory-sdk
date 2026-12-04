@@ -28,3 +28,13 @@ def test_associative_recall_engine():
     store = VectorStore(db_path=":memory:", dimensions=64, use_ane=False)
     net = HebbianNetwork()
     engine = AssociativeRecallEngine(store, net)
+
+    store.put("M-1", "Hybrid KV cache 4-bit quantization on Apple Silicon")
+    store.put("M-2", "Attention sink retention benchmark report")
+    net.fire("M-1", "M-2", delta=0.6)
+
+    hits = engine.recall("4-bit quantization", top_k=2, expand_synaptic=True)
+    ids = [h["item_id"] for h in hits]
+    assert "M-1" in ids
+    assert "M-2" in ids
+    store.close()

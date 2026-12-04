@@ -1,6 +1,10 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+*.egg-info/
+dist/
+build/
+.godmode/
 
 # Chunking scratch report (regenerable)
 .chunk_report.json

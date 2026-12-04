@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import logging
-
 import datetime as dt
 import json
+import logging
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -15,7 +14,7 @@ try:
     from apex_memory.substrate.ane_embeddings import ANEEmbeddingEngine
 
     _ANE_AVAILABLE = True
-except Exception:
+except ImportError:
     _ANE_AVAILABLE = False
 
 

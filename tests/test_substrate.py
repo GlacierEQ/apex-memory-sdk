@@ -21,11 +21,11 @@ def test_subword_embedding_engine():
 
 def test_bm25_indexer():
     indexer = BM25Indexer()
-    indexer.add_document("doc1", "federal court evidentiary docket transcript")
-    indexer.add_document("doc2", "civil rico pattern of racketeering predicate acts")
+    indexer.add_document("doc1", "distributed consensus raft leader election log replication")
+    indexer.add_document("doc2", "kv cache int4 quantization attention sink streaming memory")
     indexer.add_document("doc3", "unrelated garden flowers rose tulip")
 
-    results = indexer.score("racketeering predicate")
+    results = indexer.score("quantization attention sink")
     assert len(results) > 0
     top_doc, score = results[0]
     assert top_doc == "doc2"
@@ -34,16 +34,26 @@ def test_bm25_indexer():
 
 def test_vector_store_hybrid_search():
     store = VectorStore(db_path=":memory:", dimensions=64)
-    store.put("M1", "Federal court docket 1FDV-23-0001009 minute orders", tags=["legal", "court"])
-    store.put("M2", "Civil RICO wire fraud 18 USC 1343 violations", tags=["rico", "fraud"])
     store.put(
-        "M3", "Section 1983 state actor civil rights deprivation", tags=["1983", "civil_rights"]
+        "M1",
+        "SQLite WAL mode improves concurrent read latency for local agent stores",
+        tags=["storage", "sqlite"],
+    )
+    store.put(
+        "M2",
+        "Reciprocal Rank Fusion combines BM25 lexical scores with subword cosine similarity",
+        tags=["retrieval", "rrf"],
+    )
+    store.put(
+        "M3",
+        "Hebbian synaptic reinforcement strengthens co-activated retrieval clusters",
+        tags=["synapse", "memory"],
     )
 
     item = store.get("M1")
     assert item is not None
     assert item.item_id == "M1"
 
-    hybrid_hits = store.search_hybrid("wire fraud violations", top_k=2)
+    hybrid_hits = store.search_hybrid("reciprocal rank fusion lexical similarity", top_k=2)
     assert len(hybrid_hits) >= 1
     assert hybrid_hits[0]["item_id"] == "M2"

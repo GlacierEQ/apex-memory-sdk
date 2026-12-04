@@ -1,2 +1,0 @@
-[console_scripts]
-apex-memory = apex_memory.cli.main:main

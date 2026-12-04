@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -169,9 +170,9 @@ class MemoryMCPServer:
             }
 
         if name == "memory_health":
-            items = self.store.list_items() if hasattr(self.store, "list_items") else []
+            items = self.store.list_all()
             synapses = getattr(self.hebbian, "edges", {})
-            entities = self.graph.get_all_entities() if hasattr(self.graph, "get_all_entities") else []
+            entities = getattr(self.graph, "entities", {})
             return {
                 "status": "ok",
                 "memory_count": len(items),
@@ -260,8 +261,7 @@ class MemoryMCPServer:
 
 # HTTP server mode (transcribed from zer0dex pattern)
 def _run_http_server(port: int, db_path: str) -> None:
-    from http.server import HTTPServer, BaseHTTPRequestHandler
-    import secrets
+    from http.server import BaseHTTPRequestHandler, HTTPServer
 
     server_instance = MemoryMCPServer(db_path=db_path)
 
@@ -287,7 +287,7 @@ def _run_http_server(port: int, db_path: str) -> None:
 
         def do_GET(self):
             if self.path == "/health":
-                items = server_instance.store.list_items() if hasattr(server_instance.store, "list_items") else []
+                items = server_instance.store.list_all()
                 self._send_json({"status": "ok", "memory_count": len(items)})
             else:
                 self._send_json({"error": "not found"}, 404)

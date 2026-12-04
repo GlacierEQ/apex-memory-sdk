@@ -19,11 +19,10 @@ Architecture:
 from __future__ import annotations
 
 import atexit
-import hashlib
+import importlib.util
 import math
 import os
 import time
-from typing import List
 
 try:
     import numpy as np
@@ -38,9 +37,8 @@ _COREML_AVAILABLE = False
 _TORCH_AVAILABLE = False
 try:
     import torch
-    import torch.nn as nn
 
-    _TORCH_AVAILABLE = True
+    _TORCH_AVAILABLE = importlib.util.find_spec("torch.nn") is not None
 except ImportError:
     pass
 
@@ -50,15 +48,11 @@ if not _NUMPY_AVAILABLE:
 
 try:
     if os.environ.get("APEX_FORCE_COREML") == "1":
-        import coremltools as ct
-
-        _COREML_AVAILABLE = True
+        _COREML_AVAILABLE = importlib.util.find_spec("coremltools") is not None
     elif _TORCH_AVAILABLE:
         _tv = tuple(int(p) for p in torch.__version__.split("+")[0].split(".")[:2])
         if _tv <= (2, 7):
-            import coremltools as ct
-
-            _COREML_AVAILABLE = True
+            _COREML_AVAILABLE = importlib.util.find_spec("coremltools") is not None
 except Exception:
     pass
 
@@ -77,6 +71,10 @@ class ANEEmbeddingEngine:
         self.dimensions = dimensions
         self.max_seq_len = max_seq_len
         self._model = None
+        self._coreml_model = None
+        self._torch_model = None
+        self._vocab = None
+        self._coreml_error = None
         self._tokenizer_vocab = None
         self._fallback = None
         self._ane_ready = False
@@ -89,6 +87,7 @@ class ANEEmbeddingEngine:
             self._vocab = cached["_vocab"]
             self._ane_ready = cached["_ane_ready"]
             self._coreml_error = cached.get("_coreml_error")
+            self._fallback = cached.get("_fallback")
             return
 
         if _TORCH_AVAILABLE and _COREML_AVAILABLE:
@@ -97,15 +96,13 @@ class ANEEmbeddingEngine:
             self._init_fallback()
 
         ANEEmbeddingEngine._model_cache[cache_key] = {
-            "_coreml_model": getattr(self, "_coreml_model", None),
-            "_torch_model": getattr(self, "_torch_model", None),
-            "_vocab": getattr(self, "_vocab", None),
+            "_coreml_model": self._coreml_model,
+            "_torch_model": self._torch_model,
+            "_vocab": self._vocab,
             "_ane_ready": self._ane_ready,
-            "_coreml_error": getattr(self, "_coreml_error", None),
+            "_coreml_error": self._coreml_error,
+            "_fallback": self._fallback,
         }
-
-
-atexit.register(ANEEmbeddingEngine._model_cache.clear)
 
     def _init_fallback(self) -> None:
         """Initialize hash-based fallback embeddings."""
@@ -133,7 +130,7 @@ atexit.register(ANEEmbeddingEngine._model_cache.clear)
                 self.norm = nn.LayerNorm(dim)
 
             def forward(self, input_ids):
-                positions = torch.arange(128).unsqueeze(0)
+                positions = torch.arange(input_ids.shape[1], device=input_ids.device).unsqueeze(0)
                 x = self.embedding(input_ids) + self.pos_embedding(positions)
                 x = self.norm(x)
                 x = self.ffn(x)
@@ -214,7 +211,7 @@ atexit.register(ANEEmbeddingEngine._model_cache.clear)
                 pass
 
         # Fallback: PyTorch on CPU
-        if _TORCH_AVAILABLE:
+        if _TORCH_AVAILABLE and self._torch_model is not None:
             try:
                 import torch
 
@@ -258,9 +255,12 @@ atexit.register(ANEEmbeddingEngine._model_cache.clear)
             "backend": "ANE (CoreML)"
             if self._ane_ready
             else "PyTorch CPU"
-            if _TORCH_AVAILABLE
+            if (_TORCH_AVAILABLE and self._torch_model is not None)
             else "hash fallback",
         }
+
+
+atexit.register(ANEEmbeddingEngine._model_cache.clear)
 
 
 def benchmark_embeddings():
@@ -277,8 +277,8 @@ def benchmark_embeddings():
     print(f"\n  ANE status: {ane_engine.status()}")
 
     test_pairs = [
-        ("The court denied the motion", "Motion was rejected by the judge"),
-        ("Apple Silicon GPU performance", "M1 chip graphics benchmarks"),
+        ("Distributed consensus raft leader election", "Raft cluster failover leader selection"),
+        ("Apple Silicon GPU performance", "M-series chip graphics benchmarks"),
         ("Memory leak in Python", "Python memory management issue"),
         ("Completely unrelated text", "Quantum physics equations"),
     ]

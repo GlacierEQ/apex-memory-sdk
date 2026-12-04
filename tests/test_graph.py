@@ -9,25 +9,25 @@ from apex_memory.graph.traversal import GraphTraversal
 
 def test_knowledge_graph_and_traversal():
     graph = KnowledgeGraph()
-    graph.add_entity("CaseyBarton", "Person")
-    graph.add_entity("AspenGrove", "Entity")
-    graph.add_entity("Case1FDV", "LegalMatter")
-    graph.add_entity("JudgeDowd", "Person")
+    graph.add_entity("OrchestratorAgent", "Agent")
+    graph.add_entity("MemorySubstrate", "Service")
+    graph.add_entity("SQLiteStore", "Storage")
+    graph.add_entity("ShardArchive", "Artifact")
 
-    graph.add_relation("CaseyBarton", "OPERATES", "AspenGrove")
-    graph.add_relation("AspenGrove", "PROSECUTES", "Case1FDV")
-    graph.add_relation("Case1FDV", "PRESIDED_BY", "JudgeDowd")
+    graph.add_relation("OrchestratorAgent", "QUERIES", "MemorySubstrate")
+    graph.add_relation("MemorySubstrate", "PERSISTS_TO", "SQLiteStore")
+    graph.add_relation("SQLiteStore", "CONSOLIDATES_INTO", "ShardArchive")
 
     with pytest.raises(NodeNotFoundError):
-        graph.add_relation("CaseyBarton", "KNOWS", "NonExistentPerson")
+        graph.add_relation("OrchestratorAgent", "DEPENDS_ON", "NonExistentNode")
 
-    path = GraphTraversal.shortest_path(graph, "CaseyBarton", "JudgeDowd")
-    assert path == ["CaseyBarton", "AspenGrove", "Case1FDV", "JudgeDowd"]
+    path = GraphTraversal.shortest_path(graph, "OrchestratorAgent", "ShardArchive")
+    assert path == ["OrchestratorAgent", "MemorySubstrate", "SQLiteStore", "ShardArchive"]
 
-    subgraph = GraphTraversal.k_hop_subgraph(graph, "CaseyBarton", max_hops=1)
+    subgraph = GraphTraversal.k_hop_subgraph(graph, "OrchestratorAgent", max_hops=1)
     assert len(subgraph["entities"]) == 2
     assert len(subgraph["relations"]) == 1
 
-    queried = graph.query(predicate="PROSECUTES")
+    queried = graph.query(predicate="PERSISTS_TO")
     assert len(queried) == 1
-    assert queried[0].source_id == "AspenGrove"
+    assert queried[0].source_id == "MemorySubstrate"
