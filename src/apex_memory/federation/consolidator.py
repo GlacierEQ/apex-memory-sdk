@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from apex_memory.exceptions import ConsolidationError
 from apex_memory.graph.knowledge_graph import KnowledgeGraph
 from apex_memory.substrate.vector_store import VectorStore
 from apex_memory.synapse.hebbian import HebbianNetwork
@@ -53,7 +54,20 @@ class MemoryConsolidator:
         p.write_text(json.dumps(data, indent=2), encoding="utf-8")
         return p
 
-    def load_shard(self, shard_data: dict[str, Any]) -> int:
+    def load_shard(self, shard_data: dict[str, Any], verify_hash: bool = True) -> int:
+        if verify_hash:
+            expected_hash = shard_data.get("shard_hash")
+            if not isinstance(expected_hash, str) or not expected_hash.strip():
+                raise ConsolidationError("Shard integrity check failed: missing shard_hash")
+            body = {k: v for k, v in shard_data.items() if k != "shard_hash"}
+            computed = hashlib.sha256(
+                json.dumps(body, sort_keys=True).encode("utf-8")
+            ).hexdigest()
+            if computed != expected_hash:
+                raise ConsolidationError(
+                    f"Shard integrity check failed: expected {expected_hash}, got {computed}"
+                )
+
         memories = shard_data.get("memories", [])
         count = 0
         for m in memories:

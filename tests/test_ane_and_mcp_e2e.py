@@ -16,14 +16,14 @@ from apex_memory.synapse.hebbian import HebbianNetwork
 
 
 def test_ane_embedding_engine_imports_caches_and_embeds():
-    ANEEmbeddingEngine._model_cache.clear()
     engine_a = ANEEmbeddingEngine(dimensions=64, max_seq_len=32)
     engine_b = ANEEmbeddingEngine(dimensions=64, max_seq_len=32)
 
     status = engine_a.status()
     assert status["dimensions"] == 64
     assert status["max_seq_len"] == 32
-    assert status["backend"] in {"ANE (CoreML)", "PyTorch CPU", "hash fallback"}
+    assert status["backend"] == "deterministic-subword"
+    assert status["ane_ready"] is False
 
     vec_a = engine_a.embed("hybrid vector retrieval over sqlite")
     vec_b = engine_b.embed("hybrid vector retrieval over sqlite")

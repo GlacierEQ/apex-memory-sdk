@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from apex_memory import __version__
 from apex_memory.federation.consolidator import MemoryConsolidator
 from apex_memory.graph.knowledge_graph import KnowledgeGraph
 from apex_memory.substrate.vector_store import VectorStore
@@ -21,9 +22,9 @@ class MemoryMCPServer:
         )
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.store = VectorStore(db_path=path)
-        self.hebbian = HebbianNetwork()
+        self.hebbian = HebbianNetwork(db_path=path)
         self.engine = AssociativeRecallEngine(self.store, self.hebbian)
-        self.graph = KnowledgeGraph()
+        self.graph = KnowledgeGraph(db_path=path)
         self.consolidator = MemoryConsolidator(self.store, self.hebbian, self.graph)
 
     def get_tools(self) -> list[dict[str, Any]]:
@@ -172,7 +173,7 @@ class MemoryMCPServer:
         if name == "memory_health":
             items = self.store.list_all()
             synapses = getattr(self.hebbian, "edges", {})
-            entities = getattr(self.graph, "entities", {})
+            entities = self.graph.get_all_entities()
             return {
                 "status": "ok",
                 "memory_count": len(items),
@@ -194,7 +195,7 @@ class MemoryMCPServer:
                 "id": msg_id,
                 "result": {
                     "protocolVersion": "2024-11-05",
-                    "serverInfo": {"name": "apex-memory", "version": "1.0.0"},
+                    "serverInfo": {"name": "apex-memory", "version": __version__},
                     "capabilities": {"tools": {}},
                 },
             }
@@ -323,18 +324,20 @@ def _run_http_server(port: int, db_path: str) -> None:
 
 if __name__ == "__main__":
     import argparse
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=18421)
     parser.add_argument("--db-path", type=str, default=None)
+    parser.add_argument("--transport", choices=("stdio", "http"), default="stdio")
     args = parser.parse_args()
 
-    db_path = args.db_path or os.environ.get("APEX_MEMORY_DB", str(Path.home() / ".apex" / "memory.sqlite3"))
+    db_path = args.db_path or os.environ.get(
+        "APEX_MEMORY_DB", str(Path.home() / ".apex" / "memory.sqlite3")
+    )
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
 
-    # Check if stdin is a tty (interactive) - if not, run HTTP server
-    if not sys.stdin.isatty():
+    if args.transport == "http":
         _run_http_server(args.port, db_path)
     else:
-        # Run MCP stdio server
         server = MemoryMCPServer(db_path=db_path)
         server.run_stdio()

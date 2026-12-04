@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+__version__ = "1.1.0"
+
 from apex_memory.exceptions import (
     ConsolidationError,
     GraphCycleError,
@@ -14,12 +16,10 @@ from apex_memory.mcp.server import MemoryMCPServer
 from apex_memory.substrate.bm25 import BM25Indexer
 from apex_memory.substrate.clustering import VectorClusterer
 from apex_memory.substrate.embeddings import SubwordEmbeddingEngine
-from apex_memory.substrate.fusion import ReciprocalRankFusion
+from apex_memory.substrate.fusion import ReciprocalRankFusion, maximal_marginal_relevance
 from apex_memory.substrate.vector_store import MemoryItem, VectorStore
 from apex_memory.synapse.hebbian import HebbianNetwork, SynapticEdge
 from apex_memory.synapse.network import AssociativeRecallEngine
-
-__version__ = "1.1.0"
 
 __all__ = [
     "AssociativeRecallEngine",
@@ -43,4 +43,5 @@ __all__ = [
     "VectorDimensionMismatchError",
     "VectorStore",
     "__version__",
+    "maximal_marginal_relevance",
 ]

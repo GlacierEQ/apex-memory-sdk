@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from apex_memory import __version__
 from apex_memory.federation.consolidator import MemoryConsolidator
 from apex_memory.mcp.server import MemoryMCPServer
 from apex_memory.substrate.vector_store import VectorStore
@@ -192,6 +193,7 @@ def cmd_serve(args: argparse.Namespace) -> None:
             sys.executable, "-m", "apex_memory.mcp.server",
             "--port", str(port),
             "--db-path", db_path,
+            "--transport", "http",
         ]
         proc = subprocess.Popen(
             server_args,
@@ -285,8 +287,8 @@ def cmd_query(args: argparse.Namespace) -> None:
             print("No relevant memories found.")
             return
         for m in memories:
-            score = m.get("score", 0)
-            text = m.get("text", "")
+            score = m.get("rrf_score", m.get("score", 0.0))
+            text = m.get("content", m.get("text", ""))
             print(f"  [{score:.3f}] {text}")
     except urllib.error.URLError:
         print(f"Error: server not running on port {port}. Run: apex-memory serve -b")
@@ -353,7 +355,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if not args.subcommand or args.subcommand == "info":
-        print("APEX Omniversal Semantic Memory SDK v1.0.0")
+        print(f"APEX Omniversal Semantic Memory SDK v{__version__}")
         print("Substrates: SQLite Vector Store + BM25 Hybrid Ranker + Hebbian Synapse Network")
         print("Graph: Directed Knowledge Graph with Transitive Traversals")
         print("Commands: remember, recall, associate, consolidate, mcp, serve, stop, status, query, seed, info")
