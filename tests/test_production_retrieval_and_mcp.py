@@ -143,6 +143,20 @@ def test_graph_synapse_and_mcp_persist_across_sqlite_restart(tmp_path: Path) -> 
     assert rels["count"] == 1
     assert rels["relations"][0]["target_id"] == "PageRank"
 
+    kg_live = KnowledgeGraph(db_path=db_file)
+    kg_live.add_entity("e1", "Node")
+    kg_live.add_entity("e2", "Node")
+    kg_live.add_relation("e1", "LINKS", "e2", {"w": 1})
+    kg_live.add_relation("e1", "LINKS", "e2", {"w": 2})
+    assert len(kg_live.query("e1", "LINKS", "e2")) == 1
+    assert kg_live.query("e1", "LINKS", "e2")[0].properties == {"w": 2}
+    kg_live.close()
+
+    kg_reloaded = KnowledgeGraph(db_path=db_file)
+    assert len(kg_reloaded.query("e1", "LINKS", "e2")) == 1
+    assert kg_reloaded.query("e1", "LINKS", "e2")[0].properties == {"w": 2}
+    kg_reloaded.close()
+
 
 def test_mcp_stdio_jsonrpc_subprocess_roundtrip(tmp_path: Path) -> None:
     import json

@@ -152,6 +152,11 @@ class HebbianNetwork:
         results.sort(key=lambda x: float(x["weight"]), reverse=True)
         return results
 
+    def close(self) -> None:
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "edge_count": len(self.edges),

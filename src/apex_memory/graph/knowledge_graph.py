@@ -151,9 +151,21 @@ class KnowledgeGraph:
         rel = Relation(
             source_id=source_id, relation=relation, target_id=target_id, properties=properties
         )
+        key = (source_id, relation, target_id)
+        self.relations = [
+            r for r in self.relations if (r.source_id, r.relation, r.target_id) != key
+        ]
         self.relations.append(rel)
-        self._outgoing.setdefault(source_id, []).append(rel)
-        self._incoming.setdefault(target_id, []).append(rel)
+        out_list = [
+            r for r in self._outgoing.get(source_id, []) if (r.source_id, r.relation, r.target_id) != key
+        ]
+        out_list.append(rel)
+        self._outgoing[source_id] = out_list
+        in_list = [
+            r for r in self._incoming.get(target_id, []) if (r.source_id, r.relation, r.target_id) != key
+        ]
+        in_list.append(rel)
+        self._incoming[target_id] = in_list
         if self._conn is not None:
             self._conn.execute(
                 """
@@ -201,6 +213,11 @@ class KnowledgeGraph:
         if obj is not None:
             results = [r for r in results if r.target_id == obj]
         return results
+
+    def close(self) -> None:
+        if self._conn is not None:
+            self._conn.close()
+            self._conn = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
