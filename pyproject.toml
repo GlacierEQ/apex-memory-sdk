@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "apex-memory-sdk"
-version = "1.0.0"
-description = "Sovereign Omniversal Semantic Memory, Vector Store, Hebbian Synapse & Knowledge Graph Mesh"
+version = "1.1.0"
+description = "Local SQLite WAL vector, inverted BM25+, MMR, Personalized PageRank knowledge-graph, and MCP memory SDK"
 readme = "README.md"
 authors = [
     { name = "GlacierEQ Engineering", email = "glaciereq@users.noreply.github.com" }
@@ -16,8 +16,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -25,14 +23,14 @@ classifiers = [
     "Topic :: Database :: Database Engines/Servers",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-requires-python = ">=3.9"
-dependencies = [
-    "cryptography>=3.4.0",
-]
+requires-python = ">=3.11"
+dependencies = []
 
 [project.optional-dependencies]
 test = [
-    "pytest>=7.0.0",
+    "pytest>=8.0.0",
+    "ruff>=0.8.0",
+    "mypy>=1.11.0",
 ]
 
 [project.scripts]
@@ -49,7 +47,7 @@ where = ["src"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]

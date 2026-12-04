@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import logging
-
 import datetime as dt
 import json
+import logging
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -74,6 +73,10 @@ class VectorStore:
 
     def _init_db(self) -> None:
         cursor = self._conn.cursor()
+        if self.db_path != ":memory:":
+            cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.execute("PRAGMA synchronous=NORMAL")
+            cursor.execute("PRAGMA busy_timeout=5000")
         cursor.execute(
             """
             CREATE TABLE IF NOT EXISTS memories (

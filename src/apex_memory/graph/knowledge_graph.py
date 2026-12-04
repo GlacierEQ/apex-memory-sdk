@@ -52,12 +52,16 @@ class KnowledgeGraph:
     def __init__(self) -> None:
         self.entities: dict[str, Entity] = {}
         self.relations: list[Relation] = []
+        self._outgoing: dict[str, list[Relation]] = {}
+        self._incoming: dict[str, list[Relation]] = {}
 
     def add_entity(
         self, entity_id: str, label: str, properties: dict[str, Any] | None = None
     ) -> Entity:
         ent = Entity(entity_id=entity_id, label=label, properties=properties)
         self.entities[entity_id] = ent
+        self._outgoing.setdefault(entity_id, [])
+        self._incoming.setdefault(entity_id, [])
         return ent
 
     def add_relation(
@@ -75,26 +79,37 @@ class KnowledgeGraph:
             source_id=source_id, relation=relation, target_id=target_id, properties=properties
         )
         self.relations.append(rel)
+        self._outgoing.setdefault(source_id, []).append(rel)
+        self._incoming.setdefault(target_id, []).append(rel)
         return rel
 
     def get_entity(self, entity_id: str) -> Entity | None:
         return self.entities.get(entity_id)
 
+    def get_all_entities(self) -> list[Entity]:
+        return list(self.entities.values())
+
     def get_outgoing(self, source_id: str) -> list[Relation]:
-        return [r for r in self.relations if r.source_id == source_id]
+        return list(self._outgoing.get(source_id, ()))
 
     def get_incoming(self, target_id: str) -> list[Relation]:
-        return [r for r in self.relations if r.target_id == target_id]
+        return list(self._incoming.get(target_id, ()))
 
     def query(
         self, subject: str | None = None, predicate: str | None = None, obj: str | None = None
     ) -> list[Relation]:
-        results = self.relations
-        if subject:
+        if subject is not None:
+            results = self.get_outgoing(subject)
+        elif obj is not None:
+            results = self.get_incoming(obj)
+        else:
+            results = list(self.relations)
+        if subject is not None:
             results = [r for r in results if r.source_id == subject]
-        if predicate:
-            results = [r for r in results if r.relation.lower() == predicate.lower()]
-        if obj:
+        if predicate is not None:
+            pred_l = predicate.lower()
+            results = [r for r in results if r.relation.lower() == pred_l]
+        if obj is not None:
             results = [r for r in results if r.target_id == obj]
         return results
 
