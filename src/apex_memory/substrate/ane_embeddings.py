@@ -104,9 +104,6 @@ class ANEEmbeddingEngine:
             "_coreml_error": getattr(self, "_coreml_error", None),
         }
 
-
-atexit.register(ANEEmbeddingEngine._model_cache.clear)
-
     def _init_fallback(self) -> None:
         """Initialize hash-based fallback embeddings."""
         from apex_memory.substrate.embeddings import SubwordEmbeddingEngine
@@ -261,6 +258,9 @@ atexit.register(ANEEmbeddingEngine._model_cache.clear)
             if _TORCH_AVAILABLE
             else "hash fallback",
         }
+
+
+atexit.register(ANEEmbeddingEngine._model_cache.clear)
 
 
 def benchmark_embeddings():

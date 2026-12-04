@@ -13,8 +13,15 @@ class BM25Indexer:
     """
 
     def __init__(self, k1: float = 1.5, b: float = 0.75, delta: float = 0.0) -> None:
-        if k1 < 0.0 or not 0.0 <= b <= 1.0 or delta < 0.0:
-            raise ValueError("k1 >= 0, 0 <= b <= 1, and delta >= 0 required")
+        if (
+            not math.isfinite(k1)
+            or not math.isfinite(b)
+            or not math.isfinite(delta)
+            or k1 < 0.0
+            or not 0.0 <= b <= 1.0
+            or delta < 0.0
+        ):
+            raise ValueError("finite k1 >= 0, 0 <= b <= 1, and delta >= 0 required")
         self.k1 = k1
         self.b = b
         self.delta = delta

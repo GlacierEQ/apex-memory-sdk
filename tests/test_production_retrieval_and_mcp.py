@@ -93,6 +93,34 @@ def test_sqlite_wal_mode_and_shard_tamper_verification(tmp_path: Path) -> None:
     with pytest.raises(ConsolidationError):
         MemoryConsolidator(fresh).load_shard(tampered)
 
+    stripped = {k: v for k, v in shard.items() if k != "shard_hash"}
+    with pytest.raises(ConsolidationError):
+        MemoryConsolidator(fresh).load_shard(stripped)
+
+
+def test_nonfinite_inputs_and_duplicate_mmr_candidates_handled() -> None:
+    with pytest.raises(ValueError):
+        BM25Indexer(k1=float("nan"))
+    with pytest.raises(ValueError):
+        BM25Indexer(delta=float("inf"))
+
+    kg = KnowledgeGraph()
+    kg.add_entity("A", "Concept")
+    kg.add_entity("B", "Concept")
+    with pytest.raises(ValueError):
+        GraphTraversal.personalized_pagerank(kg, seeds={"A": float("inf")})
+    with pytest.raises(ValueError):
+        GraphTraversal.personalized_pagerank(kg, seeds={"A": 1.0, "B": -1.0})
+    with pytest.raises(ValueError):
+        GraphTraversal.personalized_pagerank(kg, seeds={"A": 1.0}, tol=float("nan"))
+
+    mmr = maximal_marginal_relevance(
+        [1.0, 0.0],
+        [("d1", [1.0, 0.0]), ("d1", [0.0, 1.0]), ("d2", [0.5, 0.5])],
+        top_k=5,
+    )
+    assert [doc_id for doc_id, _ in mmr] == ["d1", "d2"]
+
 
 def test_mcp_health_reports_live_counts_and_graph_entities(tmp_path: Path) -> None:
     db_file = tmp_path / "mcp.sqlite3"

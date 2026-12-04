@@ -55,8 +55,10 @@ class MemoryConsolidator:
         return p
 
     def load_shard(self, shard_data: dict[str, Any], verify_hash: bool = True) -> int:
-        if verify_hash and "shard_hash" in shard_data:
-            expected_hash = shard_data["shard_hash"]
+        if verify_hash:
+            expected_hash = shard_data.get("shard_hash")
+            if not isinstance(expected_hash, str) or not expected_hash.strip():
+                raise ConsolidationError("Shard integrity check failed: missing shard_hash")
             body = {k: v for k, v in shard_data.items() if k != "shard_hash"}
             computed = hashlib.sha256(
                 json.dumps(body, sort_keys=True).encode("utf-8")

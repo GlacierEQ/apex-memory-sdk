@@ -69,9 +69,14 @@ def maximal_marginal_relevance(
     if not candidates or top_k == 0:
         return []
 
-    rel_scores = {doc_id: _cosine_similarity(query_embedding, vec) for doc_id, vec in candidates}
-    vec_map = {doc_id: list(vec) for doc_id, vec in candidates}
-    remaining = [doc_id for doc_id, _ in candidates]
+    rel_scores: dict[str, float] = {}
+    vec_map: dict[str, list[float]] = {}
+    remaining: list[str] = []
+    for doc_id, vec in candidates:
+        if doc_id not in vec_map:
+            rel_scores[doc_id] = _cosine_similarity(query_embedding, vec)
+            vec_map[doc_id] = list(vec)
+            remaining.append(doc_id)
     selected: list[tuple[str, float]] = []
 
     limit = min(top_k, len(remaining))

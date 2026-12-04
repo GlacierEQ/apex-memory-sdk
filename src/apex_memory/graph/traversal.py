@@ -126,8 +126,14 @@ class GraphTraversal:
         max_iter: int = 200,
     ) -> dict[str, float]:
         """Personalized PageRank over directed graph via power iteration with dangling redistribution."""
-        if not 0.0 < alpha < 1.0 or tol <= 0.0 or max_iter <= 0:
-            raise ValueError("0 < alpha < 1, tol > 0, and max_iter > 0 required")
+        if (
+            not math.isfinite(alpha)
+            or not 0.0 < alpha < 1.0
+            or not math.isfinite(tol)
+            or tol <= 0.0
+            or max_iter <= 0
+        ):
+            raise ValueError("finite 0 < alpha < 1, tol > 0, and max_iter > 0 required")
         nodes = list(graph.entities.keys())
         if not nodes:
             return {}
@@ -135,9 +141,12 @@ class GraphTraversal:
         teleport: dict[str, float] = {n: 0.0 for n in nodes}
         seed_sum = 0.0
         for node_id, weight in seeds.items():
-            if node_id in teleport and weight > 0.0:
-                teleport[node_id] += float(weight)
-                seed_sum += float(weight)
+            w_val = float(weight)
+            if not math.isfinite(w_val) or w_val < 0.0:
+                raise ValueError("seed weights must be finite and non-negative")
+            if node_id in teleport and w_val > 0.0:
+                teleport[node_id] += w_val
+                seed_sum += w_val
         if seed_sum <= 0.0:
             raise ValueError("seeds must contain at least one existing entity with positive weight")
         for n in nodes:
@@ -149,7 +158,9 @@ class GraphTraversal:
             weighted: list[tuple[str, float]] = []
             w_sum = 0.0
             for rel in rels:
-                w = max(0.0, float(rel.properties.get("weight", 1.0)))
+                w = float(rel.properties.get("weight", 1.0))
+                if not math.isfinite(w) or w < 0.0:
+                    raise ValueError("edge weights must be finite and non-negative")
                 if w > 0.0:
                     weighted.append((rel.target_id, w))
                     w_sum += w
